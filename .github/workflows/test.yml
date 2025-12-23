@@ -1,0 +1,62 @@
+name: Test
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Install uv
+      run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
+    - name: Install shellcheck
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y shellcheck
+
+    - name: Run shellcheck on scripts
+      run: |
+        shellcheck scripts/*.sh config/*.sh
+
+    - name: Test script execution (dry run)
+      run: |
+        # Create mock uv command for testing
+        mkdir -p mock
+        echo '#!/bin/bash' > mock/uv
+        echo 'echo "Mock uv cache prune --ci executed"' >> mock/uv
+        chmod +x mock/uv
+
+        # Add mock to PATH
+        export PATH="$PWD/mock:$PATH"
+
+        # Enable verbose output
+        export VERBOSE=true
+
+        # Run the script
+        ./scripts/uv_prune.sh
+
+        # Check that timestamp was updated
+        if [ -f ~/.uv_prune_last_run ]; then
+          echo "Timestamp file created successfully"
+        else
+          echo "Error: Timestamp file not created"
+          exit 1
+        fi
+
+    - name: Test catch-up functionality
+      run: |
+        # Simulate old timestamp
+        echo $(( $(date +%s) - 604801 )) > ~/.uv_prune_last_run  # More than 1 week ago
+
+        # Run script again
+        export PATH="$PWD/mock:$PATH"
+        export VERBOSE=true
+        ./scripts/uv_prune.sh

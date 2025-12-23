@@ -1,0 +1,23 @@
+# Logs
+*.log
+logs/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.swp
+*.bak
+
+# User-specific config
+config/local_config.sh
+
+# Timestamp files (usually in home directory)
+.uv_prune_last_run
